@@ -23,10 +23,18 @@
   .head-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
   .gear{background:transparent;border:1px solid #46584e;color:#b8c4ba;border-radius:10px;
     padding:8px 12px;font-size:13px}
-  nav.tabs{display:flex;gap:4px;margin-top:18px}
+  /* Die Leiste scrollt bei Bedarf in sich selbst, damit sie nie die Seite breiter macht. */
+  nav.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav.tabs::-webkit-scrollbar{display:none}
   nav.tabs button{background:transparent;border:none;color:#b8c4ba;font-size:14px;font-weight:600;
-    padding:12px 16px;border-radius:12px 12px 0 0}
+    padding:12px 16px;border-radius:12px 12px 0 0;white-space:nowrap;flex:0 0 auto}
   nav.tabs button.on{background:var(--bg);color:var(--ink)}
+  /* Auf schmalen Geräten darf die Leiste die volle Bildschirmbreite nutzen,
+     damit alle vier Reiter ohne Scrollen sichtbar bleiben. */
+  @media (max-width:520px){
+    nav.tabs{margin:18px -20px 0;padding-left:20px}
+    nav.tabs button{padding:12px 9px;font-size:13px}
+  }
   main{max-width:980px;margin:0 auto;padding:18px 20px}
   /* Suche */
   .searchbox{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px;
@@ -52,6 +60,7 @@
   .card .thumb{width:100%;height:130px;object-fit:cover;border-radius:10px;margin-bottom:10px;display:block}
   .detail-img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:12px;display:block}
   .cat{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .favmark{color:var(--gold);margin-left:6px;letter-spacing:0}
   .card h3{font-family:'Fraunces',serif;font-size:19px;font-weight:700;margin:4px 0 8px;line-height:1.25}
   .meta{font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .badge{font-size:11px;font-weight:700;color:var(--match);border:1px solid var(--match);border-radius:999px;padding:2px 8px}
@@ -76,7 +85,11 @@
   dialog::backdrop{background:rgba(34,48,42,.55)}
   .close{position:absolute;top:14px;right:14px;background:var(--bg);border:none;border-radius:999px;
     width:34px;height:34px;font-size:17px;color:var(--ink)}
-  dialog h2{font-family:'Fraunces',serif;font-size:26px;font-weight:700;margin:2px 36px 6px 0;line-height:1.2}
+  .favtoggle{position:absolute;top:14px;right:56px;background:var(--bg);border:none;border-radius:999px;
+    width:34px;height:34px;font-size:18px;line-height:1;color:var(--dim)}
+  .favtoggle.on{color:var(--gold)}
+  dialog .cat{padding-right:82px}   /* Platz für Stern und Schließen-Knopf */
+  dialog h2{font-family:'Fraunces',serif;font-size:26px;font-weight:700;margin:2px 78px 6px 0;line-height:1.2}
   dialog h4{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:20px 0 8px}
   .ing{list-style:none;padding:0;margin:0}
   .ing li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
@@ -129,6 +142,7 @@
     </div>
     <nav class="tabs">
       <button data-tab="rezepte" class="on">Rezepte</button>
+      <button data-tab="favoriten">Favoriten</button>
       <button data-tab="plan">Wochenplan</button>
       <button data-tab="einkauf">Einkaufsliste</button>
     </nav>
@@ -153,6 +167,7 @@ let catalog = [];                               // aus recipes.json (im Repo)
 let deleted = LS.get("rk-deleted", []);         // ausgeblendete Katalog-Rezepte
 let plan    = LS.get("rk-plan", {});            // { Montag:[ids], ... }
 let checked = LS.get("rk-checked", {});         // abgehakte Einkaufsposten
+let favs    = LS.get("rk-fav", []);             // als Favorit markierte Rezept-IDs
 
 let tab = "rezepte";
 let tokens = [], cat = "Alle", vegOnly = false, maxTime = 0, tagFilters = [];
@@ -198,8 +213,28 @@ function render(){
   document.getElementById("eyebrow").textContent = "Dein Katalog · " + all().length + " Rezepte";
   const m = document.getElementById("main");
   if(tab === "rezepte") renderRecipes(m);
+  else if(tab === "favoriten") renderFavorites(m);
   else if(tab === "plan") renderPlan(m);
   else renderShopping(m);
+}
+
+/* Karte für die Rezept- und die Favoritenliste. mi = Treffer-Info der Zutatensuche (optional). */
+function cardHtml(r, mi){
+  return `
+    <button class="card" data-open="${esc(r.id)}">
+      ${r.image ? `<img class="thumb" src="${esc(r.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+      <div class="cat">${esc(r.category)}${favs.includes(r.id) ? `<span class="favmark">★</span>` : ""}</div>
+      <h3>${esc(r.title)}</h3>
+      <div class="meta">
+        <span>⏱ ${r.time}${r.wait ? " + " + r.wait : ""} Min</span>
+        <span>${r.portions} Port.</span>
+        ${r.kcal ? `<span>${r.kcal} kcal</span>` : ""}
+        ${r.veg ? `<span class="badge">${esc(r.veg)}</span>` : ""}
+        ${(r.tags || []).map(t => `<span class="tagbadge">${esc(t)}</span>`).join("")}
+      </div>
+      ${mi && tokens.length ? `<div class="matchbar">${mi.score} von ${tokens.length} Zutaten passen
+        ${mi.matched.length ? `<em> · ${esc(mi.matched.join(", "))}</em>` : ""}</div>` : ""}
+    </button>`;
 }
 
 /* ---------- Tab: Rezepte ---------- */
@@ -233,21 +268,7 @@ function renderRecipes(m){
     </div>
     ${list.length === 0
       ? `<div class="empty">Nichts gefunden. Entferne eine Zutat oder einen Filter.</div>`
-      : `<div class="grid">${list.map(({r, m}) => `
-          <button class="card" data-open="${esc(r.id)}">
-            ${r.image ? `<img class="thumb" src="${esc(r.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
-            <div class="cat">${esc(r.category)}</div>
-            <h3>${esc(r.title)}</h3>
-            <div class="meta">
-              <span>⏱ ${r.time}${r.wait ? " + " + r.wait : ""} Min</span>
-              <span>${r.portions} Port.</span>
-              ${r.kcal ? `<span>${r.kcal} kcal</span>` : ""}
-              ${r.veg ? `<span class="badge">${esc(r.veg)}</span>` : ""}
-              ${(r.tags || []).map(t => `<span class="tagbadge">${esc(t)}</span>`).join("")}
-            </div>
-            ${tokens.length ? `<div class="matchbar">${m.score} von ${tokens.length} Zutaten passen
-              ${m.matched.length ? `<em> · ${esc(m.matched.join(", "))}</em>` : ""}</div>` : ""}
-          </button>`).join("")}</div>`}
+      : `<div class="grid">${list.map(({r, m}) => cardHtml(r, m)).join("")}</div>`}
   `;
 
   const input = document.getElementById("tokin");
@@ -266,6 +287,17 @@ function renderRecipes(m){
   m.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.open)));
 }
 
+/* ---------- Tab: Favoriten ---------- */
+function renderFavorites(m){
+  const list = all().filter(r => favs.includes(r.id))
+    .sort((a,b) => a.title.localeCompare(b.title, "de"));
+  m.innerHTML = list.length === 0
+    ? `<div class="empty">Noch keine Favoriten.<br>Öffne ein Rezept und tippe oben auf den Stern, um es hier zu sammeln.</div>`
+    : `<div class="filters"><span class="count">${list.length} ${list.length === 1 ? "Favorit" : "Favoriten"}</span></div>
+       <div class="grid">${list.map(r => cardHtml(r)).join("")}</div>`;
+  m.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.open)));
+}
+
 /* ---------- Detailansicht ---------- */
 function openDetail(id){
   const r = byId(id); if(!r) return;
@@ -279,6 +311,9 @@ function openDetail(id){
 
   dlg.innerHTML = `
     <button class="close" data-x>×</button>
+    <button class="favtoggle ${favs.includes(id) ? "on" : ""}" data-fav
+      aria-pressed="${favs.includes(id)}"
+      title="${favs.includes(id) ? "Aus Favoriten entfernen" : "Als Favorit merken"}">${favs.includes(id) ? "★" : "☆"}</button>
     <div class="cat">${esc(r.category)}${r.source ? " · " + esc(r.source) : ""}</div>
     <h2>${esc(r.title)}</h2>
     <div class="meta">
@@ -312,7 +347,19 @@ function openDetail(id){
       : `<p class="field-note">Bring-Export gibt es für dieses Rezept, sobald es in der recipes.json im Repo liegt und die Rezeptseiten neu erzeugt wurden (Pflege über das Studio, siehe README).</p>`}
   `;
   dlg.querySelector("[data-x]").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("click", e => { if(e.target === dlg) dlg.close(); }, { once: true });
+  dlg.onclick = e => { if(e.target === dlg) dlg.close(); };  // Klick auf den Hintergrund schließt
+
+  const favBtn = dlg.querySelector("[data-fav]");
+  favBtn.addEventListener("click", () => {
+    const on = favs.includes(id);
+    favs = on ? favs.filter(x => x !== id) : [...favs, id];
+    LS.set("rk-fav", favs);
+    favBtn.classList.toggle("on", !on);
+    favBtn.textContent = on ? "☆" : "★";
+    favBtn.setAttribute("aria-pressed", String(!on));
+    favBtn.title = on ? "Als Favorit merken" : "Aus Favoriten entfernen";
+    render();
+  });
   dlg.querySelector("#toPlan").addEventListener("click", () => {
     const d = dlg.querySelector("#dsel").value;
     if(!d) return;
@@ -327,6 +374,7 @@ function openDetail(id){
   dlg.querySelector("#del").addEventListener("click", () => {
     if(!confirm("Dieses Rezept wirklich aus deinem Katalog entfernen?")) return;
     deleted.push(id); LS.set("rk-deleted", deleted);
+    favs = favs.filter(x => x !== id); LS.set("rk-fav", favs);
     dlg.close(); render();
   });
   dlg.showModal();
