@@ -653,7 +653,6 @@
     "title": "Karotten-Bananen-Kuchen",
     "category": "Sonstiges",
     "tags": [
-      "Frühstück",
       "Backofen",
       "Kuchen"
     ],
@@ -886,7 +885,6 @@
     "category": "Sonstiges",
     "tags": [
       "Sauce",
-      "Dip",
       "Grill"
     ],
     "time": 5,
@@ -2529,7 +2527,6 @@
     "category": "Sonstiges",
     "tags": [
       "Sauce",
-      "Dip",
       "Party Snack"
     ],
     "time": 5,
@@ -2680,8 +2677,7 @@
     "title": "Spinatsalat mit gebratenen Tomaten",
     "category": "Salat",
     "tags": [
-      "Pfanne",
-      "Salat"
+      "Pfanne"
     ],
     "time": 20,
     "wait": 0,
@@ -2862,8 +2858,7 @@
     "title": "Petersilienwurzelsuppe",
     "category": "Suppe",
     "tags": [
-      "One-Pot",
-      "Suppe"
+      "One-Pot"
     ],
     "time": 45,
     "wait": 0,
@@ -3003,10 +2998,7 @@
     "title": "Lauwarmes Lachs-Carpaccio",
     "category": "Hauptgericht",
     "tags": [
-      "Backofen",
-      "Fisch",
-      "Carpaccio",
-      "Salat"
+      "Backofen"
     ],
     "time": 30,
     "wait": 0,
@@ -3086,7 +3078,7 @@
     "category": "Hauptgericht",
     "tags": [
       "One-Pot",
-      "Wok"
+      "Pfanne"
     ],
     "time": 20,
     "wait": 0,
@@ -3153,7 +3145,6 @@
     "title": "Tante Poppes Sommersalat",
     "category": "Salat",
     "tags": [
-      "Salat",
       "Bowl"
     ],
     "time": 15,
@@ -3288,7 +3279,6 @@
     "title": "Tomaten-Brot-Salat",
     "category": "Salat",
     "tags": [
-      "Salat",
       "Bowl",
       "Brot"
     ],
@@ -3580,7 +3570,6 @@
     "tags": [
       "One-Pot",
       "Pfanne",
-      "Eier",
       "Mediterran"
     ],
     "time": 20,
@@ -3635,11 +3624,6 @@
     "id": "wassermelonensalat",
     "title": "Wassermelonensalat",
     "category": "Salat",
-    "tags": [
-      "Salat",
-      "Spargel",
-      "Meeresfrüchte"
-    ],
     "time": 20,
     "wait": 0,
     "portions": 2,
@@ -3711,10 +3695,7 @@
     "title": "Garnelen mit Tomaten-Ziegenkäse-Tarte",
     "category": "Hauptgericht",
     "tags": [
-      "Backofen",
-      "Blätterteig",
-      "Tarte",
-      "Meeresfrüchte"
+      "Backofen"
     ],
     "time": 30,
     "wait": 0,
@@ -3798,9 +3779,7 @@
     "category": "Hauptgericht",
     "tags": [
       "Grill",
-      "Brot",
-      "Käse",
-      "Sandwich"
+      "Brot"
     ],
     "time": 30,
     "wait": 0,
@@ -3865,8 +3844,7 @@
     "title": "Krautfleckerl nach Matrosenart",
     "category": "Hauptgericht",
     "tags": [
-      "Pasta",
-      "Nudelteig"
+      "Pasta"
     ],
     "time": 45,
     "wait": 30,
@@ -3906,9 +3884,7 @@
     "category": "Hauptgericht",
     "tags": [
       "Auflauf",
-      "Backofen",
-      "Käse",
-      "Gratin"
+      "Backofen"
     ],
     "time": 40,
     "wait": 0,
@@ -3974,8 +3950,7 @@
     "category": "Hauptgericht",
     "tags": [
       "Auflauf",
-      "Backofen",
-      "Käse"
+      "Backofen"
     ],
     "time": 65,
     "wait": 0,
@@ -4049,10 +4024,7 @@
     "category": "Hauptgericht",
     "tags": [
       "Backofen",
-      "Hähnchen",
-      "Auflauf",
-      "Nuss",
-      "Sahne"
+      "Auflauf"
     ],
     "time": 15,
     "wait": 45,
@@ -4124,9 +4096,7 @@
     "category": "Hauptgericht",
     "tags": [
       "Auflauf",
-      "Backofen",
-      "Käse",
-      "Curry"
+      "Backofen"
     ],
     "time": 40,
     "wait": 0,
@@ -4187,9 +4157,7 @@
     "category": "Suppe",
     "tags": [
       "One-Pot",
-      "Suppe",
-      "Eintopf",
-      "Partysnack"
+      "Party Snack"
     ],
     "time": 30,
     "wait": 10,
@@ -4247,7 +4215,6 @@
     "title": "Lauwarmer Lauchsalat",
     "category": "Salat",
     "tags": [
-      "Salat",
       "Bowl"
     ],
     "time": 25,
@@ -4302,9 +4269,7 @@
     "title": "Süßkartoffeln in Nuss-Steinpilz-Marinade",
     "category": "Sonstiges",
     "tags": [
-      "Grill",
-      "Alufolie",
-      "Pilze"
+      "Grill"
     ],
     "time": 35,
     "wait": 0,
@@ -4422,9 +4387,7 @@
     "title": "Camembert mit Calvados an Feigen und karamellisierten Nüssen",
     "category": "Sonstiges",
     "tags": [
-      "Grill",
-      "Käse",
-      "Karamell"
+      "Grill"
     ],
     "time": 35,
     "wait": 15,
@@ -4479,9 +4442,7 @@
     "title": "Zucchiniröllchen alla genovese mit Mozzarella",
     "category": "Sonstiges",
     "tags": [
-      "Grill",
-      "Käse",
-      "Spieß"
+      "Grill"
     ],
     "time": 55,
     "wait": 0,
@@ -4544,10 +4505,7 @@
     "title": "Tomaten-Fenchel-Schafskäse-Schmaus",
     "category": "Hauptgericht",
     "tags": [
-      "Grill",
-      "Alufolie",
-      "Käse",
-      "Gemüse"
+      "Grill"
     ],
     "time": 35,
     "wait": 0,
@@ -4607,7 +4565,6 @@
     "tags": [
       "One-Pot",
       "Grill",
-      "Ei",
       "Pfanne"
     ],
     "time": 35,

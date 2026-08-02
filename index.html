@@ -179,9 +179,15 @@ const norm = s => (s || "").toLowerCase().trim();
 const esc  = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const allTags = () => [...new Set(all().flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, "de"));
 
+/* Durchsucht wird nicht nur die Zutatenliste, sondern auch Titel, Kategorie und
+   Etiketten – so findet „pizza“ auch das Gericht, nicht nur eine Zutat. */
+function haystack(r){
+  return [r.title, r.category, ...(r.tags || []), ...r.ingredients.map(i => i.n)].map(norm);
+}
 function matchInfo(r, toks){
   if(!toks.length) return { matched: [], score: 0 };
-  const matched = toks.filter(t => r.ingredients.some(i => norm(i.n).includes(t)));
+  const fields = haystack(r);
+  const matched = toks.filter(t => fields.some(f => f.includes(t)));
   return { matched, score: matched.length };
 }
 
@@ -232,7 +238,7 @@ function cardHtml(r, mi){
         ${r.veg ? `<span class="badge">${esc(r.veg)}</span>` : ""}
         ${(r.tags || []).map(t => `<span class="tagbadge">${esc(t)}</span>`).join("")}
       </div>
-      ${mi && tokens.length ? `<div class="matchbar">${mi.score} von ${tokens.length} Zutaten passen
+      ${mi && tokens.length ? `<div class="matchbar">${mi.score} von ${tokens.length} Begriffen passen
         ${mi.matched.length ? `<em> · ${esc(mi.matched.join(", "))}</em>` : ""}</div>` : ""}
     </button>`;
 }
@@ -255,8 +261,8 @@ function renderRecipes(m){
     ${loadError ? `<div class="error">${esc(loadError)}</div>` : ""}
     <div class="searchbox" id="sbox">
       ${tokens.map(t => `<button class="chip" data-tok="${esc(t)}">${esc(t)}<span>×</span></button>`).join("")}
-      <input id="tokin" placeholder="${tokens.length ? "weitere Zutat …" : "Was ist da? z. B. Zucchini, Kartoffeln, Sahne …"}">
-      <button class="addbtn" id="tokadd">Zutat hinzufügen</button>
+      <input id="tokin" placeholder="${tokens.length ? "weiterer Begriff …" : "Zutat oder Gericht? z. B. Zucchini, Pizza, Auflauf …"}">
+      <button class="addbtn" id="tokadd">Begriff hinzufügen</button>
     </div>
     <div class="filters">
       ${CATS.map(c => `<button class="pill catpill ${cat===c?"on":""}" data-cat="${c}">${c}</button>`).join("")}
@@ -267,7 +273,7 @@ function renderRecipes(m){
       <span class="count">${list.length} Treffer</span>
     </div>
     ${list.length === 0
-      ? `<div class="empty">Nichts gefunden. Entferne eine Zutat oder einen Filter.</div>`
+      ? `<div class="empty">Nichts gefunden. Entferne einen Suchbegriff oder einen Filter.</div>`
       : `<div class="grid">${list.map(({r, m}) => cardHtml(r, m)).join("")}</div>`}
   `;
 

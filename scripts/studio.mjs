@@ -59,6 +59,11 @@ function run(cmd, args) {
   });
 }
 
+/* Erlaubte Etiketten: ausschließlich Art des Gerichts oder Zubereitungsmethode.
+   Zutaten gehören NICHT hierher – die findet man über die Suche in der App. */
+const TAGS = ["Backofen", "One-Pot", "Grill", "Pfanne", "Pasta", "Bowl", "Auflauf", "Sauce",
+  "Party Snack", "Teig", "Pizza", "Kuchen", "Brot", "Einfach", "Asiatisch", "Mediterran"];
+
 function slug(title) {
   return title.toLowerCase()
     .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
@@ -87,7 +92,7 @@ async function extractRecipe(apiKey, mediaType, base64) {
         role: "user",
         content: [
           { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-          { type: "text", text: 'Extrahiere das Kochrezept aus diesem Foto. Berücksichtige handschriftliche Änderungen (durchgestrichene Zutaten ersetzen, Randnotizen übernehmen). Setze "One-Pot" in tags, wenn das Gericht in einem einzigen Topf oder einer Pfanne zubereitet wird (Hinweise: "One Pot" im Titel, alles nacheinander im selben Topf). Tags sind ausschließlich beschreibende Etiketten (z. B. Backofen, Pasta, Bowl, Sauce) und beginnen mit Großbuchstaben. Verwende NIEMALS "vegan", "vegetarisch" oder "schnell" als Tag: vegan/vegetarisch gehört in das Feld "veg", und Schnelligkeit ergibt sich aus den Zeitangaben. Antworte AUSSCHLIESSLICH mit einem JSON-Objekt, ohne Markdown, exakt in diesem Schema: {"title":string,"category":"Hauptgericht"|"Suppe"|"Salat"|"Dessert"|"Sonstiges","tags":string[],"time":number,"wait":number,"portions":number,"kcal":number|null,"veg":"vegan"|"vegetarisch"|null,"source":string,"notes":string,"ingredients":[{"a":string,"n":string}],"steps":[string]}' },
+          { type: "text", text: 'Extrahiere das Kochrezept aus diesem Foto. Berücksichtige handschriftliche Änderungen (durchgestrichene Zutaten ersetzen, Randnotizen übernehmen). Für "tags" ist AUSSCHLIESSLICH diese feste Liste erlaubt: ' + TAGS.join(", ") + '. Wähle daraus nur die wirklich zutreffenden (meist 0 bis 3) und erfinde KEINE neuen Tags. Tags beschreiben nur die Art des Gerichts oder die Zubereitungsmethode – niemals Zutaten (kein "Käse", "Fisch", "Gemüse"), keine Kategorien ("Suppe", "Salat", "Dessert" gehören in das Feld "category") und nicht "vegan"/"vegetarisch"/"schnell" (vegan/vegetarisch gehört in das Feld "veg", Schnelligkeit ergibt sich aus den Zeitangaben). Ein leeres tags-Array ist völlig in Ordnung. Setze "One-Pot", wenn das Gericht in einem einzigen Topf oder einer Pfanne zubereitet wird (Hinweise: "One Pot" im Titel, alles nacheinander im selben Topf). Antworte AUSSCHLIESSLICH mit einem JSON-Objekt, ohne Markdown, exakt in diesem Schema: {"title":string,"category":"Hauptgericht"|"Suppe"|"Salat"|"Dessert"|"Sonstiges","tags":string[],"time":number,"wait":number,"portions":number,"kcal":number|null,"veg":"vegan"|"vegetarisch"|null,"source":string,"notes":string,"ingredients":[{"a":string,"n":string}],"steps":[string]}' },
         ],
       }],
     }),
@@ -225,6 +230,10 @@ const PAGE = `<!doctype html>
   .rlist button:last-child{border-bottom:none}
   .rlist button:hover{background:var(--bg)}
   .rlist .cat2{color:var(--dim);font-size:12px;white-space:nowrap}
+  .tagpick{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:2px}
+  .tagpick label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px;color:var(--ink);
+    text-transform:none;letter-spacing:0;font-weight:500;cursor:pointer}
+  .tagpick input{width:auto}
   .pushbar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);padding:12px 20px}
   .pushbar .inner{display:flex;gap:10px;align-items:center;justify-content:space-between}
 </style>
@@ -262,6 +271,7 @@ const PAGE = `<!doctype html>
 
 <script>
 var drafts = [];
+var TAGS = ${JSON.stringify(TAGS)};
 
 function el(id){ return document.getElementById(id); }
 function esc(s){ var d=document.createElement('div'); d.textContent=(s==null?'':String(s)); return d.innerHTML; }
@@ -456,14 +466,12 @@ function render(){
         '<option' + (r.veg==='vegan'?' selected':'') + '>vegan</option></select></div>' +
       '</div>' +
       '<label>Quelle</label><input data-f="source" value="' + esc(r.source||'') + '">' +
-      '<label>Etiketten</label>' +
-      '<div class="row" style="margin-top:0;gap:14px">' +
-        '<label style="display:flex;align-items:center;gap:7px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin:0">' +
-          '<input type="checkbox" data-f="onepot" style="width:auto" ' +
-          (((r.tags||[]).indexOf('One-Pot')>-1)?'checked':'') + '> One-Pot</label>' +
-        '<input data-f="tagsextra" placeholder="weitere, mit Komma getrennt" ' +
-          'value="' + esc((r.tags||[]).filter(function(t){return t!=='One-Pot';}).join(', ')) + '" style="flex:1">' +
-      '</div>' +
+      '<label>Etiketten (Art des Gerichts / Zubereitung)</label>' +
+      '<div class="tagpick">' + TAGS.map(function(t){
+          return '<label><input type="checkbox" data-tag="' + esc(t) + '"' +
+            (((r.tags||[]).indexOf(t)>-1)?' checked':'') + '>' + esc(t) + '</label>'; }).join('') + '</div>' +
+      '<input data-f="tagsextra" placeholder="weitere – nur wenn wirklich nötig, mit Komma getrennt" ' +
+        'style="margin-top:8px" value="' + esc((r.tags||[]).filter(function(t){return TAGS.indexOf(t)===-1;}).join(', ')) + '">' +
       '<label>Zutaten (eine pro Zeile, Format: Menge | Zutat)</label>' +
       '<textarea data-f="ingredients">' + esc(ingText(r)) + '</textarea>' +
       '<label>Zubereitung (ein Schritt pro Zeile)</label>' +
@@ -504,7 +512,8 @@ function collect(){
     var get = function(f){ return card.querySelector('[data-f="' + f + '"]').value; };
     var num = function(f){ var v = parseFloat(get(f)); return isNaN(v) ? 0 : v; };
     var tags = [];
-    if(card.querySelector('[data-f="onepot"]').checked) tags.push('One-Pot');
+    Array.prototype.forEach.call(card.querySelectorAll('[data-tag]'), function(cb){
+      if(cb.checked) tags.push(cb.dataset.tag); });
     get('tagsextra').split(',').map(function(t){ return t.trim(); }).filter(Boolean)
       .forEach(function(t){ if(tags.indexOf(t) === -1) tags.push(t); });
     var rec = {
