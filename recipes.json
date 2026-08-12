@@ -2461,7 +2461,8 @@
       "Ist die Soße zu dick, schluckweise Wasser oder Gemüsebrühe dazugeben. Ist sie zu flüssig, ohne Deckel einkochen lassen.",
       "Schupfnudeln und Spinat unterheben, bis der Spinat zusammenfällt. Zitronensaft einrühren, alles abschmecken und bei Bedarf nachwürzen. 3 Minuten weiter köcheln lassen.",
       "Mit veganem Parmesan toppen und direkt servieren."
-    ]
+    ],
+    "image": "img/schupfnudelpfanne.jpg"
   },
   {
     "id": "knuspriger-spinat-kartoffelauflauf",
@@ -4629,6 +4630,79 @@
       "In einer Schüssel Eier mit der Milch/Sahne verquirlen und mit Muskat, Pfeffer und Salz würzen sowie Kräuter und Parmesan unterrühren.",
       "Die Ei-Masse über das gebratene Gemüse in der Grillpfanne gießen und alles noch einmal vermischen. Die Grillpfanne über indirekte starke Hitze (ca. 250 °C) stellen und die Frittata 15–20 Minuten bei geschlossenem Grill garen, bis das Ei vollständig gestockt ist. In dieser Zeit zwei- oder dreimal die Frittata mit einem Messer vom Pfannenrand lösen und hin und wieder die Grillpfanne etwas rütteln, damit sich das noch flüssige Ei verteilt.",
       "Die Frittata wenige Minuten abkühlen lassen, dabei Schnittlauch in Röllchen schneiden. Frittata in der Pfanne in 4 oder 8 Stücke schneiden, mit Schnittlauchröllchen garnieren und warm oder kalt servieren."
+    ]
+  },
+  {
+    "id": "linsen-koefte-mit-suesskartoffel-und-zucchini",
+    "title": "Linsen-Köfte mit Süßkartoffel und Zucchini",
+    "category": "Hauptgericht",
+    "tags": [
+      "Pfanne",
+      "Einfach"
+    ],
+    "time": 70,
+    "wait": 0,
+    "portions": 4,
+    "kcal": null,
+    "veg": "vegan",
+    "source": "instagram: abbasmomo",
+    "notes": "Ein Gericht aus meiner Heimat. Falls nach dem Köcheln noch Flüssigkeit übrig bleibt, diese einfach abschöpfen.",
+    "ingredients": [
+      {
+        "a": "120 g",
+        "n": "Berglinsen"
+      },
+      {
+        "a": "1 große",
+        "n": "Süßkartoffel"
+      },
+      {
+        "a": "1",
+        "n": "Zucchini"
+      },
+      {
+        "a": "1",
+        "n": "Zwiebel"
+      },
+      {
+        "a": "1 TL",
+        "n": "Salz"
+      },
+      {
+        "a": "ca. 1 Liter",
+        "n": "Wasser"
+      },
+      {
+        "a": "150 g",
+        "n": "Paniermehl"
+      },
+      {
+        "a": "1 Handvoll",
+        "n": "Petersilie, gehackt"
+      },
+      {
+        "a": "1 TL",
+        "n": "Paprikapulver"
+      },
+      {
+        "a": "1 TL",
+        "n": "Kreuzkümmel"
+      },
+      {
+        "a": "1 TL",
+        "n": "Pfeffer"
+      },
+      {
+        "a": "etwas",
+        "n": "Olivenöl"
+      }
+    ],
+    "steps": [
+      "Linsen, Süßkartoffel, Zucchini und Zwiebel zusammen mit dem Wasser und dem Salz etwa 50 Minuten köcheln lassen, bis alles schön weich ist.",
+      "Falls noch Flüssigkeit übrig bleibt, diese abschöpfen.",
+      "Alles zu einer gleichmäßigen Masse zerstampfen.",
+      "Paniermehl, gehackte Petersilie, Paprikapulver, Kreuzkümmel und Pfeffer hinzufügen und gründlich vermengen.",
+      "Kleine Köfte formen und in etwas Olivenöl von beiden Seiten jeweils 3–4 Minuten goldbraun und knusprig anbraten."
     ]
   }
 ]
