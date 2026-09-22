@@ -941,8 +941,8 @@
     "title": "Maultaschen aus dem Ofen",
     "category": "Hauptgericht",
     "tags": [
-      "One-Pot",
       "Backofen",
+      "One-Pot",
       "Einfach"
     ],
     "time": 15,
@@ -1016,7 +1016,8 @@
       "Verteile die Mischung auf einem Backblech.",
       "Verrühre die Zutaten für die Soße in einer Schale glatt und gieße sie über das Gemüse und die Maultaschen.",
       "Bestreue alles mit Streukäse und überbacke das Blech 35–40 Minuten, bis es goldbraun ist."
-    ]
+    ],
+    "image": "img/maultaschen-aus-dem-ofen.jpg"
   },
   {
     "id": "vegetarisches-sushi",
@@ -4703,6 +4704,75 @@
       "Alles zu einer gleichmäßigen Masse zerstampfen.",
       "Paniermehl, gehackte Petersilie, Paprikapulver, Kreuzkümmel und Pfeffer hinzufügen und gründlich vermengen.",
       "Kleine Köfte formen und in etwas Olivenöl von beiden Seiten jeweils 3–4 Minuten goldbraun und knusprig anbraten."
+    ]
+  },
+  {
+    "id": "kuerbis-bandnudeln-mit-walnuessen",
+    "title": "Kürbis-Bandnudeln mit Walnüssen",
+    "category": "Hauptgericht",
+    "tags": [
+      "Pfanne",
+      "Pasta"
+    ],
+    "time": 30,
+    "wait": 0,
+    "portions": 4,
+    "kcal": null,
+    "veg": "vegan",
+    "source": "",
+    "notes": "",
+    "ingredients": [
+      {
+        "a": "1 (600 g)",
+        "n": "Kürbis (Butternut oder Hokkaido)"
+      },
+      {
+        "a": "1",
+        "n": "Zwiebel"
+      },
+      {
+        "a": "1 Zehe(n)",
+        "n": "Knoblauch"
+      },
+      {
+        "a": "2 Zweig(e)",
+        "n": "Thymian"
+      },
+      {
+        "a": "2 EL",
+        "n": "Olivenöl"
+      },
+      {
+        "a": "300 ml",
+        "n": "Gemüsebrühe"
+      },
+      {
+        "a": "nach Geschmack",
+        "n": "Salz"
+      },
+      {
+        "a": "nach Geschmack",
+        "n": "Pfeffer"
+      },
+      {
+        "a": "nach Geschmack",
+        "n": "Cayennepfeffer"
+      },
+      {
+        "a": "400 g",
+        "n": "Bandnudeln"
+      },
+      {
+        "a": "50 g",
+        "n": "Walnüsse"
+      }
+    ],
+    "steps": [
+      "Kürbis halbieren, Kerne entfernen und schälen, dann klein würfeln. Zwiebel und Knoblauch schälen und fein hacken. Thymianblättchen ebenfalls fein hacken.",
+      "Öl erhitzen und die Zwiebel anschwitzen. Kürbis und Knoblauch zufügen und kurz mitbraten, dann mit der Gemüsebrühe ablöschen und ca. 15 Minuten bei schwacher Hitze köcheln, bis der Kürbis gar ist. Mit Salz, Pfeffer und Cayennepfeffer würzen.",
+      "Bandnudeln nach Packungsanweisung kochen.",
+      "Walnüsse hacken.",
+      "Die Bandnudeln mit dem Kürbis anrichten und mit gehackten Walnüssen sowie Thymian bestreuen."
     ]
   }
 ]
