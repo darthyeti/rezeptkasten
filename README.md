@@ -71,7 +71,13 @@ sudo mkdir -p /volume1/Docker/rezeptkasten
 sudo tar xzf /tmp/rezeptkasten.tgz -C /volume1/Docker/rezeptkasten
 rm /tmp/rezeptkasten.tgz
 sudo mkdir -p /volume1/Docker/rezeptkasten/data
+# UGOS vererbt neuen Ordnern unter /volume1/Docker eine eigene ACL (erkennbar am „+“
+# in ls -l), die nur admin/dockeradmin erlaubt. Der Container (uid 1000) bekäme sonst
+# „EACCES … mkdir /app/data/img“. ACL entfernen, dann Rechte setzen:
+sudo ugacltool del_all /volume1/Docker/rezeptkasten/data
+sudo chmod 755 /volume1/Docker/rezeptkasten/data
 sudo chown -R 1000:1000 /volume1/Docker/rezeptkasten/data
+ls -ld /volume1/Docker/rezeptkasten/data   # erwartet: drwxr-xr-x OHNE „+“
 cd /volume1/Docker/rezeptkasten && sudo docker compose up -d --build
 sudo docker compose logs --tail 20
 ```
@@ -122,6 +128,9 @@ Container neu starten (`sudo docker compose restart`).
 ## Fehlersuche
 
 - **„Server nicht erreichbar“** am Handy: VPN an? Die App läuft nur im Heimnetz.
+- **Container startet nicht, Log zeigt `EACCES … /app/data`:** UGOS-ACL auf `data/`
+  (`+` in `ls -ld data`). Beheben wie in der Erstinstallation: `ugacltool del_all`,
+  `chmod 755`, `chown -R 1000:1000`, dann `sudo docker compose restart`.
 - **Speichern scheitert / Daten nach Neustart weg:** Rechte auf `data/`
   (`sudo chown -R 1000:1000 data`).
 - **„KI nicht konfiguriert“:** Schlüsseldatei fehlt oder Container nach dem Anlegen
