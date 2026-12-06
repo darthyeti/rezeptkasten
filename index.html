@@ -108,8 +108,37 @@
     padding:9px 14px;font-size:13px;font-weight:600;text-decoration:none;display:inline-block}
   .btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
   .btn.danger:hover{border-color:var(--accent);color:var(--accent)}
-  select,input[type=password],input[type=text]{border:1px solid var(--line);border-radius:10px;
-    padding:9px 12px;font-size:14px;font-family:inherit;background:var(--paper);color:var(--ink)}
+  select,input[type=password],input[type=text],input[type=number],textarea{border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;font-size:16px;font-family:inherit;background:var(--paper);color:var(--ink)}
+  /* 16px in Eingabefeldern verhindert, dass iOS beim Antippen hineinzoomt */
+  /* Rezept-Formular */
+  .form label.field{margin:14px 0 5px}
+  .form input[type=text],.form textarea,.form select{width:100%}
+  .form textarea{min-height:140px;line-height:1.5;resize:vertical}
+  .grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+  .grid3 label.field{margin-top:10px}
+  .grid3 input,.grid3 select{width:100%}
+  .tagpick{display:flex;flex-wrap:wrap;gap:6px}
+  .tagpick label{display:inline-flex;align-items:center;gap:5px;border:1px dashed var(--line);border-radius:999px;
+    padding:5px 11px;font-size:13px;font-weight:500;cursor:pointer;background:var(--paper)}
+  .tagpick input{margin:0;accent-color:var(--gold)}
+  .tagpick label:has(input:checked){background:var(--gold);border-color:var(--gold);border-style:solid;color:#3a2c10}
+  .ingrow{display:grid;grid-template-columns:minmax(70px,30%) 1fr 34px;gap:6px;margin-bottom:6px}
+  .ingrow input{width:100%;min-width:0}
+  .ingrow button{background:var(--bg);border:none;border-radius:8px;color:var(--dim);font-size:16px}
+  .photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .editbar{position:sticky;bottom:-22px;background:var(--paper);padding:12px 0 4px;margin-top:18px;
+    border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .busy{display:flex;align-items:center;gap:12px;padding:18px 0;color:var(--dim);font-size:14.5px}
+  .spinner{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;
+    animation:spin 0.9s linear infinite;flex:0 0 auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .bigchoice{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .bigchoice .btn{padding:14px 16px;font-size:15px;text-align:left}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+    padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;max-width:calc(100% - 40px);
+    box-shadow:0 8px 24px rgba(34,48,42,.3)}
+  .toast.err{background:var(--accent)}
   /* Wochenplan */
   .day{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
   .day-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -143,7 +172,6 @@
         <h1>Rezeptkasten</h1>
         <p class="sub">Zutaten rein, Kochideen raus. Plus Wochenplan und Einkaufsliste.</p>
       </div>
-      <button class="gear" id="openSettings">⚙ Einstellungen</button>
     </div>
     <nav class="tabs">
       <button data-tab="rezepte" class="on">Rezepte</button>
@@ -156,30 +184,38 @@
 
 <main id="main"></main>
 
+<button class="fab" id="fab">+ Rezept</button>
+
 <dialog id="detail"></dialog>
-<dialog id="settings"></dialog>
+<dialog id="newdlg"></dialog>
+<dialog id="editor"></dialog>
+<dialog id="copydlg"></dialog>
+
+<!-- Feste Datei-Felder: in Safari feuert change auf dynamisch erzeugten Feldern oft nicht. -->
+<input type="file" id="scanfile" accept="image/*" multiple hidden>
+<input type="file" id="dishfile" accept="image/*" hidden>
 
 <script>
-/* ================= Daten & Storage ================= */
-const LS = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch{ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} },
-};
+/* ================= Daten ================= */
+/* Alles liegt auf dem Server (gemeinsam für alle Geräte):
+   Katalog unter /api/recipes, Wochenplan/Favoriten/Häkchen unter /api/state. */
 const DAYS = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
 const CATS = ["Alle","Hauptgericht","Suppe","Salat","Dessert","Sonstiges"];
 
-let catalog = [];                               // aus recipes.json (im Repo)
-let deleted = LS.get("rk-deleted", []);         // ausgeblendete Katalog-Rezepte
-let plan    = LS.get("rk-plan", {});            // { Montag:[ids], ... }
-let checked = LS.get("rk-checked", {});         // abgehakte Einkaufsposten
-let favs    = LS.get("rk-fav", []);             // als Favorit markierte Rezept-IDs
+let catalog = [];
+let state = { plan: {}, favs: [], checked: {} };
+let status = { ai: false, tags: [], categories: CATS.slice(1) };
+let lastRecipes = "", lastState = "";
 
 let tab = "rezepte";
 let tokens = [], cat = "Alle", vegOnly = false, maxTime = 0, tagFilters = [];
 let loadError = "";
 
-const all  = () => catalog.filter(r => !deleted.includes(r.id));
-const byId = id => all().find(r => r.id === id);
+const all  = () => catalog;
+const byId = id => catalog.find(r => r.id === id);
+const plan = () => state.plan;
+const favs = () => state.favs;
+const checked = () => state.checked;
 const norm = s => (s || "").toLowerCase().trim();
 const esc  = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const allTags = () => [...new Set(all().flatMap(r => r.tags || []))].sort((a, b) => a.localeCompare(b, "de"));
@@ -196,31 +232,94 @@ function matchInfo(r, toks){
   return { matched, score: matched.length };
 }
 
+/* ================= Server ================= */
+async function api(method, path, body){
+  let res;
+  try{
+    res = await fetch(path, {
+      method,
+      cache: "no-cache",     // Browser fragt mit ETag nach, der Server antwortet ggf. 304
+      headers: body ? { "Content-Type": "application/json" } : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  }catch{
+    throw new Error("Server nicht erreichbar. Bist du im Heimnetz oder per VPN verbunden?");
+  }
+  const text = await res.text();
+  let data = null;
+  try{ data = text ? JSON.parse(text) : null; }catch{}
+  if(!res.ok) throw new Error((data && data.error) || ("Fehler " + res.status));
+  return { data, text };
+}
+
+function toast(msg, isErr){
+  const t = document.createElement("div");
+  t.className = "toast" + (isErr ? " err" : "");
+  t.textContent = msg;
+  // im offenen Dialog anzeigen, sonst liegt er hinter dem Modal-Hintergrund
+  (document.querySelector("dialog[open]") || document.body).appendChild(t);
+  setTimeout(() => t.remove(), isErr ? 5000 : 2200);
+}
+
+/* Lädt Katalog und gemeinsamen Stand. Neu gezeichnet wird nur bei Änderungen
+   und nicht, während jemand in der Seite tippt oder eine Auswahl offen hat. */
+let pendingRender = false;
+async function refresh(force){
+  try{
+    const [r, s] = await Promise.all([api("GET", "api/recipes"), api("GET", "api/state")]);
+    const changed = r.text !== lastRecipes || s.text !== lastState;
+    if(r.text !== lastRecipes){ catalog = r.data; lastRecipes = r.text; }
+    if(s.text !== lastState){ state = s.data; lastState = s.text; }
+    loadError = "";
+    if(changed || force) safeRender();
+  }catch(e){
+    if(force || !catalog.length){ loadError = e.message; render(); }
+  }
+}
+function safeRender(){
+  const a = document.activeElement;
+  if(a && a.closest && a.closest("#main") && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){
+    pendingRender = true;
+    a.addEventListener("blur", () => { if(pendingRender){ pendingRender = false; render(); } }, { once: true });
+    return;
+  }
+  render();
+}
+
+/* Kleine Einzeländerung am gemeinsamen Stand (Favorit, Plan, Häkchen). */
+async function op(o){
+  try{
+    const { data, text } = await api("POST", "api/state", o);
+    state = data; lastState = text;
+  }catch(e){
+    toast(e.message, true);
+  }
+  render();
+}
+
 /* ================= Initialisierung ================= */
 async function init(){
-  try{
-    const res = await fetch("recipes.json", { cache: "no-store" });
-    if(!res.ok) throw new Error(res.status);
-    catalog = await res.json();
-  }catch{
-    loadError = "recipes.json konnte nicht geladen werden. Lokal bitte über einen kleinen Webserver öffnen (z. B. „npx serve“), nicht per Doppelklick.";
-  }
   bindHeader();
-  render();
+  try{ status = (await api("GET", "api/status")).data; }catch{}
+  await refresh(true);
+  setInterval(() => { if(!document.hidden) refresh(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if(!document.hidden) refresh(); });
 }
 
 function bindHeader(){
   document.querySelectorAll("nav.tabs button").forEach(b =>
-    b.addEventListener("click", () => {
-      tab = b.dataset.tab;
-      document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x === b));
-      render();
-    }));
-  document.getElementById("openSettings").addEventListener("click", () => openSettings());
+    b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.getElementById("fab").addEventListener("click", () => openNew());
+}
+function switchTab(t){
+  tab = t;
+  document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === t));
+  render();
 }
 
 /* ================= Rendering ================= */
 function render(){
+  pendingRender = false;
   document.getElementById("eyebrow").textContent = "Dein Katalog · " + all().length + " Rezepte";
   const m = document.getElementById("main");
   if(tab === "rezepte") renderRecipes(m);
@@ -229,12 +328,12 @@ function render(){
   else renderShopping(m);
 }
 
-/* Karte für die Rezept- und die Favoritenliste. mi = Treffer-Info der Zutatensuche (optional). */
+/* Karte für die Rezept- und die Favoritenliste. mi = Treffer-Info der Suche (optional). */
 function cardHtml(r, mi){
   return `
     <button class="card" data-open="${esc(r.id)}">
       ${r.image ? `<img class="thumb" src="${esc(r.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
-      <div class="cat">${esc(r.category)}${favs.includes(r.id) ? `<span class="favmark">★</span>` : ""}</div>
+      <div class="cat">${esc(r.category)}${favs().includes(r.id) ? `<span class="favmark">★</span>` : ""}</div>
       <h3>${esc(r.title)}</h3>
       <div class="meta">
         <span>⏱ ${r.time}${r.wait ? " + " + r.wait : ""} Min</span>
@@ -278,7 +377,7 @@ function renderRecipes(m){
       <span class="count">${list.length} Treffer</span>
     </div>
     ${list.length === 0
-      ? `<div class="empty">Nichts gefunden. Entferne einen Suchbegriff oder einen Filter.</div>`
+      ? `<div class="empty">${catalog.length ? "Nichts gefunden. Entferne einen Suchbegriff oder einen Filter." : "Noch keine Rezepte geladen."}</div>`
       : `<div class="grid">${list.map(({r, m}) => cardHtml(r, m)).join("")}</div>`}
   `;
 
@@ -300,7 +399,7 @@ function renderRecipes(m){
 
 /* ---------- Tab: Favoriten ---------- */
 function renderFavorites(m){
-  const list = all().filter(r => favs.includes(r.id))
+  const list = all().filter(r => favs().includes(r.id))
     .sort((a,b) => a.title.localeCompare(b.title, "de"));
   m.innerHTML = list.length === 0
     ? `<div class="empty">Noch keine Favoriten.<br>Öffne ein Rezept und tippe oben auf den Stern, um es hier zu sammeln.</div>`
@@ -313,18 +412,12 @@ function renderFavorites(m){
 function openDetail(id){
   const r = byId(id); if(!r) return;
   const dlg = document.getElementById("detail");
-  const isLocal = location.protocol === "file:" ||
-    ["localhost", "127.0.0.1", "0.0.0.0"].includes(location.hostname);
-  const recipePage = new URL("r/" + id + "/", new URL(".", location.href)).href;
-  const bringUrl = isLocal ? "" :
-    "https://api.getbring.com/rest/bringrecipes/deeplink?url=" +
-    encodeURIComponent(recipePage) + "&source=web";
+  const isFav = favs().includes(id);
 
   dlg.innerHTML = `
     <button class="close" data-x>×</button>
-    <button class="favtoggle ${favs.includes(id) ? "on" : ""}" data-fav
-      aria-pressed="${favs.includes(id)}"
-      title="${favs.includes(id) ? "Aus Favoriten entfernen" : "Als Favorit merken"}">${favs.includes(id) ? "★" : "☆"}</button>
+    <button class="favtoggle ${isFav ? "on" : ""}" data-fav aria-pressed="${isFav}"
+      title="${isFav ? "Aus Favoriten entfernen" : "Als Favorit merken"}">${isFav ? "★" : "☆"}</button>
     <div class="cat">${esc(r.category)}${r.source ? " · " + esc(r.source) : ""}</div>
     <h2>${esc(r.title)}</h2>
     <div class="meta">
@@ -349,44 +442,40 @@ function openDetail(id){
         ${DAYS.map(d => `<option>${d}</option>`).join("")}
       </select>
       <button class="btn primary" id="toPlan">Zum Wochenplan</button>
-      ${bringUrl ? `<a class="btn" href="${bringUrl}" target="_blank" rel="noopener">Zutaten an Bring! senden</a>
-      <a class="btn" href="${esc(recipePage)}" target="_blank" rel="noopener" title="Diese Seite liest Bring aus">Rezeptseite prüfen</a>` : ""}
-      <button class="btn danger" id="del">Rezept entfernen</button>
     </div>
-    ${bringUrl ? `` : isLocal
-      ? `<p class="field-note">Bring-Export funktioniert nur über die öffentliche GitHub-Pages-Adresse, nicht lokal. Bring muss die Rezeptseite aus dem Internet abrufen können.</p>`
-      : `<p class="field-note">Bring-Export gibt es für dieses Rezept, sobald es in der recipes.json im Repo liegt und die Rezeptseiten neu erzeugt wurden (Pflege über das Studio, siehe README).</p>`}
+    <div class="row">
+      <button class="btn" id="edit">✎ Bearbeiten</button>
+      <button class="btn danger" id="del">Löschen</button>
+    </div>
   `;
   dlg.querySelector("[data-x]").addEventListener("click", () => dlg.close());
   dlg.onclick = e => { if(e.target === dlg) dlg.close(); };  // Klick auf den Hintergrund schließt
 
   const favBtn = dlg.querySelector("[data-fav]");
-  favBtn.addEventListener("click", () => {
-    const on = favs.includes(id);
-    favs = on ? favs.filter(x => x !== id) : [...favs, id];
-    LS.set("rk-fav", favs);
-    favBtn.classList.toggle("on", !on);
-    favBtn.textContent = on ? "☆" : "★";
-    favBtn.setAttribute("aria-pressed", String(!on));
-    favBtn.title = on ? "Als Favorit merken" : "Aus Favoriten entfernen";
-    render();
+  favBtn.addEventListener("click", async () => {
+    const on = !favs().includes(id);
+    favBtn.classList.toggle("on", on);
+    favBtn.textContent = on ? "★" : "☆";
+    favBtn.setAttribute("aria-pressed", String(on));
+    favBtn.title = on ? "Aus Favoriten entfernen" : "Als Favorit merken";
+    await op({ op: "fav", id, on });
   });
-  dlg.querySelector("#toPlan").addEventListener("click", () => {
+  dlg.querySelector("#toPlan").addEventListener("click", async () => {
     const d = dlg.querySelector("#dsel").value;
     if(!d) return;
-    plan[d] = plan[d] || [];
-    plan[d].push(id);
-    LS.set("rk-plan", plan);
     dlg.close();
-    tab = "plan";
-    document.querySelectorAll("nav.tabs button").forEach(x => x.classList.toggle("on", x.dataset.tab === "plan"));
-    render();
+    await op({ op: "planAdd", day: d, id });
+    switchTab("plan");
   });
-  dlg.querySelector("#del").addEventListener("click", () => {
-    if(!confirm("Dieses Rezept wirklich aus deinem Katalog entfernen?")) return;
-    deleted.push(id); LS.set("rk-deleted", deleted);
-    favs = favs.filter(x => x !== id); LS.set("rk-fav", favs);
-    dlg.close(); render();
+  dlg.querySelector("#edit").addEventListener("click", () => { dlg.close(); openEditor(r); });
+  dlg.querySelector("#del").addEventListener("click", async () => {
+    if(!confirm(`„${r.title}“ wirklich löschen?\n\nDas Rezept verschwindet auf allen Geräten, auch aus Wochenplan und Favoriten.`)) return;
+    try{
+      await api("DELETE", "api/recipes/" + encodeURIComponent(id));
+      dlg.close();
+      await refresh(true);
+      toast("Rezept gelöscht.");
+    }catch(e){ toast(e.message, true); }
   });
   dlg.showModal();
 }
@@ -396,40 +485,37 @@ function renderPlan(m){
   const options = all().slice().sort((a,b) => a.title.localeCompare(b.title, "de"))
     .map(r => `<option value="${esc(r.id)}">${esc(r.title)}</option>`).join("");
   m.innerHTML = `
+    ${loadError ? `<div class="error">${esc(loadError)}</div>` : ""}
     ${DAYS.map(d => `
       <div class="day">
         <div class="day-head">
           <span class="day-name">${d}</span>
           <select data-day="${d}"><option value="">+ Gericht wählen …</option>${options}</select>
         </div>
-        <div>${(plan[d] || []).map((id, i) => {
+        <div>${(plan()[d] || []).map((id, i) => {
           const r = byId(id);
           return r ? `<span class="plan-chip"><button class="plan-open" data-plan-open="${esc(id)}" title="Rezept öffnen">${esc(r.title)}</button>
-            <button data-rm="${d}|${i}" title="Entfernen">×</button></span>` : "";
+            <button data-rm="${d}|${i}|${esc(id)}" title="Entfernen">×</button></span>` : "";
         }).join("")}</div>
       </div>`).join("")}
     <div class="row">
       <button class="btn danger" id="clearPlan">Plan leeren</button>
     </div>
-    <p class="hint">Tipp: Plane die Woche und wechsle dann zur Einkaufsliste, dort werden alle Zutaten automatisch zusammengeführt.</p>
+    <p class="hint">Der Wochenplan ist für alle gemeinsam. Änderungen von anderen Geräten erscheinen spätestens nach einer halben Minute.</p>
   `;
   m.querySelectorAll("select[data-day]").forEach(s => s.addEventListener("change", () => {
     if(!s.value) return;
-    const d = s.dataset.day;
-    plan[d] = plan[d] || [];
-    plan[d].push(s.value);
-    LS.set("rk-plan", plan);
-    render();
+    const id = s.value;
+    s.blur();
+    op({ op: "planAdd", day: s.dataset.day, id });
   }));
   m.querySelectorAll("[data-rm]").forEach(b => b.addEventListener("click", () => {
-    const [d, i] = b.dataset.rm.split("|");
-    plan[d].splice(Number(i), 1);
-    LS.set("rk-plan", plan);
-    render();
+    const [d, i, id] = b.dataset.rm.split("|");
+    op({ op: "planRemove", day: d, index: Number(i), id });
   }));
   m.querySelectorAll("[data-plan-open]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.planOpen)));
   document.getElementById("clearPlan").addEventListener("click", () => {
-    if(confirm("Den kompletten Wochenplan leeren?")){ plan = {}; LS.set("rk-plan", plan); render(); }
+    if(confirm("Den kompletten Wochenplan leeren? Das gilt für alle Geräte.")) op({ op: "planClear" });
   });
 }
 
@@ -440,7 +526,7 @@ function parseAmount(a){
 }
 function buildShopping(){
   const map = new Map();
-  for(const d of DAYS) for(const id of (plan[d] || [])){
+  for(const d of DAYS) for(const id of (plan()[d] || [])){
     const r = byId(id); if(!r) continue;
     for(const ing of r.ingredients){
       const key = norm(ing.n);
@@ -462,127 +548,296 @@ function buildShopping(){
   }).sort((a,b) => a.name.localeCompare(b.name, "de"));
 }
 function shoppingText(items){
-  return "Einkaufsliste Rezeptkasten\n" + items
-    .filter(i => !checked[i.key])
-    .map(i => "- " + (i.amount ? i.amount + " " : "") + i.name).join("\n");
+  return items
+    .filter(i => !checked()[i.key])
+    .map(i => (i.amount ? i.amount + " " : "") + i.name).join("\n");
 }
 function renderShopping(m){
   const items = buildShopping();
   m.innerHTML = items.length === 0
-    ? `<div class="empty">Die Einkaufsliste füllt sich automatisch aus deinem Wochenplan.<br>Plane zuerst ein paar Gerichte.</div>`
+    ? `<div class="empty">Die Einkaufsliste füllt sich automatisch aus dem Wochenplan.<br>Plane zuerst ein paar Gerichte.</div>`
     : `
     <div class="row" style="margin:0 0 14px">
       <button class="btn primary" id="copy">Liste kopieren</button>
-      ${navigator.share ? `<button class="btn" id="share">Teilen</button>` : ""}
       <button class="btn" id="reset">Häkchen zurücksetzen</button>
-      <span class="count">${items.filter(i => !checked[i.key]).length} offen</span>
+      <span class="count">${items.filter(i => !checked()[i.key]).length} offen</span>
     </div>
     <div class="shop-group">
       ${items.map(i => `
-        <label class="shop-item ${checked[i.key] ? "done" : ""}">
-          <input type="checkbox" data-check="${esc(i.key)}" ${checked[i.key] ? "checked" : ""}>
+        <label class="shop-item ${checked()[i.key] ? "done" : ""}">
+          <input type="checkbox" data-check="${esc(i.key)}" ${checked()[i.key] ? "checked" : ""}>
           <span class="label"><strong>${i.amount ? esc(i.amount) + " " : ""}</strong>${esc(i.name)}
             <span class="from">für: ${esc(i.from.join(", "))}</span></span>
         </label>`).join("")}
     </div>
-    <p class="hint">Hinweis zu Bring!: Bring importiert keine geteilten Textlisten, nur Rezeptseiten. Zutaten einzelner Rezepte schickst du deshalb über den Knopf „Zutaten an Bring! senden“ in der Rezeptansicht. Die gesammelte Wochenliste kopierst du hier und fügst sie in Bring über die Mehrfacheingabe ein (mehrere Artikel mit Komma getrennt einfügen).</p>
+    <p class="hint">Die Häkchen sind für alle gemeinsam, ihr könnt also zu zweit einkaufen. Für Bring!: Liste kopieren und in Bring über die Mehrfacheingabe einfügen (eine Zeile je Artikel).</p>
   `;
   if(items.length === 0) return;
   m.querySelectorAll("[data-check]").forEach(c => c.addEventListener("change", () => {
-    checked[c.dataset.check] = c.checked;
-    if(!c.checked) delete checked[c.dataset.check];
-    LS.set("rk-checked", checked);
-    render();
+    op({ op: "check", key: c.dataset.check, on: c.checked });
   }));
-  document.getElementById("copy").addEventListener("click", async () => {
-    try{ await navigator.clipboard.writeText(shoppingText(items)); alert("Liste kopiert."); }
-    catch{ alert("Kopieren nicht möglich, bitte manuell markieren."); }
-  });
-  const sh = document.getElementById("share");
-  if(sh) sh.addEventListener("click", () => navigator.share({ title: "Einkaufsliste", text: shoppingText(items) }).catch(() => {}));
-  document.getElementById("reset").addEventListener("click", () => { checked = {}; LS.set("rk-checked", checked); render(); });
+  document.getElementById("copy").addEventListener("click", () => copyText(shoppingText(items)));
+  document.getElementById("reset").addEventListener("click", () => op({ op: "checkReset" }));
 }
 
-/* ================= Plan-Sync (Export/Import per Code) ================= */
-// Kodiert Wochenplan + abgehakte Posten in einen kopierbaren Code und zurück.
-// Format: "RKPLAN1:" + Base64(UTF-8(JSON)). Der Präfix erlaubt sauberes Abweisen von Fremdtext.
-const PLAN_CODE_PREFIX = "RKPLAN1:";
-
-function encodePlanCode(){
-  const payload = { plan, checked };
-  const json = JSON.stringify(payload);
-  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
-  return PLAN_CODE_PREFIX + b64;
-}
-
-function decodePlanCode(code){
-  const trimmed = (code || "").trim();
-  // Präfix tolerant prüfen: Messenger/Tastaturen ändern gern Groß-/Kleinschreibung
-  const m = /^rkplan1:/i.exec(trimmed);
-  if(!m) throw new Error("Kein gültiger Plan-Code (Präfix fehlt).");
-  // Whitespace im Base64 entfernen (Zeilenumbrüche durch Umbruch in Messengern)
-  const b64 = trimmed.slice(m[0].length).replace(/\s+/g, "");
-  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-  const data = JSON.parse(new TextDecoder().decode(bytes));
-  if(!data || typeof data !== "object" || typeof data.plan !== "object" || typeof data.checked !== "object"){
-    throw new Error("Code hat ein unerwartetes Format.");
+/* Kopieren funktioniert über http:// im Heimnetz nicht mit navigator.clipboard
+   (kein „sicherer Kontext“). Rückfall: unsichtbares Textfeld + execCommand,
+   und wenn auch das scheitert, Text zum manuellen Kopieren anzeigen. */
+async function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    try{ await navigator.clipboard.writeText(text); toast("Liste kopiert."); return; }catch{}
   }
-  return data;
-}
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px";
+  document.body.appendChild(ta);
+  ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try{ ok = document.execCommand("copy"); }catch{}
+  ta.remove();
+  if(ok){ toast("Liste kopiert."); return; }
 
-/* ================= Einstellungen ================= */
-function openSettings(msg){
-  const dlg = document.getElementById("settings");
+  const dlg = document.getElementById("copydlg");
   dlg.innerHTML = `
     <button class="close" data-x>×</button>
-    <h2>Einstellungen</h2>
-    ${msg ? `<div class="error">${esc(msg)}</div>` : ""}
-    <h4>Wochenplan geräteübergreifend</h4>
-    <p class="field-note">Wochenplan und abgehakte Einkaufsposten liegen nur in diesem Browser. Über den Code überträgst du beides auf ein anderes Gerät. Das Importieren <strong>ersetzt</strong> dort den vorhandenen Plan vollständig.</p>
-    <div class="row" style="margin-top:8px">
-      <button class="btn" id="planExp">Plan-Code erzeugen</button>
-    </div>
-    <textarea id="planExpBox" readonly hidden style="width:100%;min-height:70px;margin-top:8px;font-family:monospace;font-size:12px" placeholder="Hier erscheint dein Code …"></textarea>
-    <div id="planExpMsg"></div>
-    <label class="field" for="planImpBox" style="margin-top:14px">Plan-Code importieren</label>
-    <textarea id="planImpBox" style="width:100%;min-height:70px;font-family:monospace;font-size:12px" placeholder="Code vom anderen Gerät hier einfügen …"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn primary" id="planImp">Plan importieren (ersetzt vorhandenen)</button></div>
-    <div id="planImpMsg"></div>
-  `;
+    <h2>Liste kopieren</h2>
+    <p class="field-note">Automatisches Kopieren klappt hier nicht. Text markieren und kopieren:</p>
+    <textarea readonly style="width:100%;min-height:220px">${esc(text)}</textarea>`;
   dlg.querySelector("[data-x]").addEventListener("click", () => dlg.close());
-
-  const expBox = dlg.querySelector("#planExpBox");
-  const expMsg = dlg.querySelector("#planExpMsg");
-  dlg.querySelector("#planExp").addEventListener("click", async () => {
-    const code = encodePlanCode();
-    expBox.hidden = false;
-    expBox.value = code;
-    expBox.focus(); expBox.select();
-    try{
-      await navigator.clipboard.writeText(code);
-      expMsg.innerHTML = `<p class="field-note">Code erzeugt und in die Zwischenablage kopiert.</p>`;
-    }catch{
-      expMsg.innerHTML = `<p class="field-note">Code erzeugt. Bitte markieren und manuell kopieren.</p>`;
-    }
-  });
-
-  const impMsg = dlg.querySelector("#planImpMsg");
-  dlg.querySelector("#planImp").addEventListener("click", () => {
-    const raw = dlg.querySelector("#planImpBox").value;
-    let data;
-    try{
-      data = decodePlanCode(raw);
-    }catch(err){
-      impMsg.innerHTML = `<div class="error">Import fehlgeschlagen: ${esc(err.message || "Code konnte nicht gelesen werden.")}</div>`;
-      return;
-    }
-    if(!confirm("Vorhandenen Wochenplan und abgehakte Posten auf diesem Gerät ersetzen?")) return;
-    plan = data.plan; checked = data.checked;
-    LS.set("rk-plan", plan); LS.set("rk-checked", checked);
-    dlg.close(); render();
-  });
-
   dlg.showModal();
+  const box = dlg.querySelector("textarea"); box.focus(); box.select();
+}
+
+/* ================= Neues Rezept ================= */
+function openNew(){
+  const dlg = document.getElementById("newdlg");
+  dlg.innerHTML = `
+    <button class="close" data-x>×</button>
+    <h2>Neues Rezept</h2>
+    <div id="newbody">
+      <div class="bigchoice">
+        <button class="btn primary" id="scan" ${status.ai ? "" : "disabled"}>📷 Rezept fotografieren oder Foto wählen</button>
+        <button class="btn" id="manual">✎ Von Hand eintragen</button>
+      </div>
+      <p class="field-note">${status.ai
+        ? "Bei mehrseitigen Rezepten einfach alle Seiten auf einmal auswählen. Die Fotos gehen zum Auslesen an Claude (Anthropic) und werden danach nicht gespeichert. Du prüfst das Ergebnis, bevor etwas gespeichert wird."
+        : "Das Auslesen per Foto ist auf diesem Server nicht eingerichtet (kein API-Schlüssel). Von Hand eintragen geht trotzdem."}</p>
+    </div>`;
+  dlg.querySelector("[data-x]").addEventListener("click", () => dlg.close());
+  dlg.querySelector("#manual").addEventListener("click", () => { dlg.close(); openEditor(null); });
+  dlg.querySelector("#scan").addEventListener("click", () => document.getElementById("scanfile").click());
+  dlg.showModal();
+}
+
+document.getElementById("scanfile").addEventListener("change", async () => {
+  const input = document.getElementById("scanfile");
+  const files = [...input.files].slice(0, 6);
+  input.value = "";
+  if(!files.length) return;
+  const dlg = document.getElementById("newdlg");
+  const body = dlg.querySelector("#newbody");
+  body.innerHTML = `<div class="busy"><span class="spinner"></span>
+    <span>${files.length === 1 ? "Foto wird" : files.length + " Fotos werden"} gelesen … das dauert meist 20–60 Sekunden.</span></div>`;
+  try{
+    // für die Schrifterkennung größer lassen als die Gericht-Fotos
+    const images = [];
+    for(const f of files) images.push({ media_type: "image/jpeg", data: await downscale(f, 1600, 0.85) });
+    const { data } = await api("POST", "api/extract", { images });
+    dlg.close();
+    openEditor(data, { extracted: true });
+  }catch(e){
+    body.innerHTML = `<div class="error">${esc(e.message)}</div>
+      <div class="bigchoice">
+        <button class="btn primary" id="again">Nochmal versuchen</button>
+        <button class="btn" id="manual2">✎ Von Hand eintragen</button>
+      </div>`;
+    body.querySelector("#again").addEventListener("click", () => document.getElementById("scanfile").click());
+    body.querySelector("#manual2").addEventListener("click", () => { dlg.close(); openEditor(null); });
+  }
+});
+
+/* Verkleinert ein Foto im Browser (längste Kante max px, JPEG) und gibt Base64 zurück.
+   Handyfotos haben sonst mehrere MB. */
+function downscale(f, max, quality){
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.width * s));
+      c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL("image/jpeg", quality).split(",")[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Bild konnte nicht gelesen werden (" + (f.type || "unbekanntes Format") + ").")); };
+    img.src = url;
+  });
+}
+
+/* ================= Rezept-Formular (neu oder bearbeiten) ================= */
+let ed = null;   // { id, baseRev, image, photo, photoRemoved }
+
+function openEditor(r, opts = {}){
+  const isEdit = !!(r && r.id);
+  r = r || { title: "", category: "Hauptgericht", tags: [], time: 0, wait: 0, portions: 4, kcal: null, veg: null, source: "", notes: "", ingredients: [], steps: [] };
+  ed = { id: isEdit ? r.id : null, baseRev: r._rev || null, image: isEdit ? r.image : null, photo: null, photoRemoved: false };
+  const tags = status.tags.length ? status.tags : allTags();
+  const extra = (r.tags || []).filter(t => !tags.includes(t));
+  const ings = r.ingredients.length ? r.ingredients : [{ a: "", n: "" }];
+
+  const dlg = document.getElementById("editor");
+  dlg.innerHTML = `
+    <button class="close" data-x>×</button>
+    <h2>${isEdit ? "Rezept bearbeiten" : "Neues Rezept"}</h2>
+    ${opts.extracted ? `<p class="field-note">Von Claude ausgelesen. Bitte kurz prüfen, besonders Mengen und Zeiten.</p>` : ""}
+    <div class="form">
+      <label class="field" for="f-title">Titel</label>
+      <input type="text" id="f-title" value="${esc(r.title)}">
+      <div class="grid3">
+        <div><label class="field" for="f-cat">Kategorie</label>
+          <select id="f-cat">${status.categories.map(c => `<option ${r.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+        <div><label class="field" for="f-veg">Ernährung</label>
+          <select id="f-veg"><option value="">–</option>
+            <option ${r.veg === "vegetarisch" ? "selected" : ""}>vegetarisch</option>
+            <option ${r.veg === "vegan" ? "selected" : ""}>vegan</option></select></div>
+        <div><label class="field" for="f-time">Zeit (Min)</label>
+          <input type="number" inputmode="numeric" id="f-time" value="${r.time || 0}"></div>
+        <div><label class="field" for="f-wait">Wartezeit (Min)</label>
+          <input type="number" inputmode="numeric" id="f-wait" value="${r.wait || 0}"></div>
+        <div><label class="field" for="f-port">Portionen</label>
+          <input type="number" inputmode="numeric" id="f-port" value="${r.portions || 4}"></div>
+        <div><label class="field" for="f-kcal">kcal/Person</label>
+          <input type="number" inputmode="numeric" id="f-kcal" value="${r.kcal == null ? "" : r.kcal}"></div>
+      </div>
+      <label class="field">Etiketten (Art des Gerichts / Zubereitung)</label>
+      <div class="tagpick">${tags.map(t => `<label><input type="checkbox" data-tagpick="${esc(t)}"
+        ${(r.tags || []).includes(t) ? "checked" : ""}>${esc(t)}</label>`).join("")}</div>
+      <input type="text" id="f-tagsextra" style="margin-top:8px" placeholder="weitere – nur wenn wirklich nötig, mit Komma getrennt" value="${esc(extra.join(", "))}">
+      <label class="field">Zutaten</label>
+      <div id="f-ings">${ings.map(ingRow).join("")}</div>
+      <button class="btn" type="button" id="f-addIng">+ Zutat</button>
+      <label class="field" for="f-steps">Zubereitung (eine Zeile pro Schritt)</label>
+      <textarea id="f-steps">${esc((r.steps || []).join("\n\n"))}</textarea>
+      <label class="field" for="f-notes">Notizen</label>
+      <input type="text" id="f-notes" value="${esc(r.notes || "")}">
+      <label class="field" for="f-source">Quelle</label>
+      <input type="text" id="f-source" value="${esc(r.source || "")}">
+      <label class="field">Foto vom Gericht (optional)</label>
+      <div class="row" style="margin-top:0" id="f-photo"></div>
+    </div>
+    <div class="editbar">
+      <button class="btn primary" id="f-save">Speichern</button>
+      <button class="btn" id="f-cancel">Abbrechen</button>
+      <span class="count" id="f-msg"></span>
+    </div>`;
+  dlg.querySelector("[data-x]").addEventListener("click", () => closeEditor());
+  dlg.querySelector("#f-cancel").addEventListener("click", () => closeEditor());
+  dlg.oncancel = e => { e.preventDefault(); closeEditor(); };  // Esc
+  dlg.querySelector("#f-addIng").addEventListener("click", () => {
+    const box = dlg.querySelector("#f-ings");
+    box.insertAdjacentHTML("beforeend", ingRow({ a: "", n: "" }));
+    box.lastElementChild.querySelector("input").focus();
+  });
+  dlg.querySelector("#f-ings").addEventListener("click", e => {
+    const b = e.target.closest("[data-ingrm]");
+    if(b) b.parentElement.remove();
+  });
+  dlg.querySelector("#f-save").addEventListener("click", saveEditor);
+  updatePhotoRow();
+  dlg.showModal();
+  dlg.scrollTop = 0;
+}
+
+function ingRow(i){
+  return `<div class="ingrow">
+    <input type="text" data-a value="${esc(i.a)}" placeholder="Menge" aria-label="Menge">
+    <input type="text" data-n value="${esc(i.n)}" placeholder="Zutat" aria-label="Zutat">
+    <button type="button" data-ingrm title="Zeile entfernen">×</button></div>`;
+}
+
+function closeEditor(){
+  if(!confirm("Formular schließen? Nicht gespeicherte Änderungen gehen verloren.")) return;
+  document.getElementById("editor").close();
+  ed = null;
+}
+
+/* Nur die Foto-Zeile neu zeichnen, damit Eingaben in den übrigen Feldern erhalten bleiben. */
+function updatePhotoRow(){
+  const row = document.getElementById("f-photo");
+  const src = ed.photo ? "data:image/jpeg;base64," + ed.photo
+    : (ed.image && !ed.photoRemoved ? ed.image : "");
+  row.innerHTML = (src ? `<img class="photo-thumb" src="${esc(src)}" alt="">` : "") +
+    `<button class="btn" type="button" id="f-pick">${src ? "Foto ersetzen" : "Foto wählen"}</button>` +
+    (src ? `<button class="btn danger" type="button" id="f-prm">Foto entfernen</button>` : "") +
+    `<span class="field-note">wird automatisch verkleinert</span>`;
+  row.querySelector("#f-pick").addEventListener("click", () => document.getElementById("dishfile").click());
+  const rmb = row.querySelector("#f-prm");
+  if(rmb) rmb.addEventListener("click", () => { ed.photo = null; ed.photoRemoved = true; updatePhotoRow(); });
+}
+
+document.getElementById("dishfile").addEventListener("change", async () => {
+  const input = document.getElementById("dishfile");
+  const f = input.files[0];
+  input.value = "";
+  if(!f || !ed) return;
+  try{
+    ed.photo = await downscale(f, 800, 0.8);
+    ed.photoRemoved = false;
+    updatePhotoRow();
+  }catch(e){ toast(e.message, true); }
+});
+
+function collectEditor(){
+  const dlg = document.getElementById("editor");
+  const v = id => dlg.querySelector("#" + id).value;
+  const tags = [...dlg.querySelectorAll("[data-tagpick]")].filter(c => c.checked).map(c => c.dataset.tagpick);
+  v("f-tagsextra").split(",").map(t => t.trim()).filter(Boolean).forEach(t => { if(!tags.includes(t)) tags.push(t); });
+  const body = {
+    title: v("f-title").trim(),
+    category: v("f-cat"),
+    tags,
+    time: Number(v("f-time")) || 0,
+    wait: Number(v("f-wait")) || 0,
+    portions: Number(v("f-port")) || 4,
+    kcal: v("f-kcal") === "" ? null : Number(v("f-kcal")),
+    veg: v("f-veg") || null,
+    source: v("f-source").trim(),
+    notes: v("f-notes").trim(),
+    ingredients: [...dlg.querySelectorAll(".ingrow")]
+      .map(row => ({ a: row.querySelector("[data-a]").value.trim(), n: row.querySelector("[data-n]").value.trim() }))
+      .filter(i => i.n),
+    // jede nicht-leere Zeile ist ein Schritt, Leerzeilen dienen nur der Übersicht
+    steps: v("f-steps").split(/\n/).map(s => s.trim()).filter(Boolean),
+  };
+  if(ed.baseRev) body.baseRev = ed.baseRev;
+  if(ed.photo) body.photoData = ed.photo;
+  else if(ed.photoRemoved) body.removeImage = true;
+  return body;
+}
+
+async function saveEditor(){
+  const dlg = document.getElementById("editor");
+  const btn = dlg.querySelector("#f-save");
+  const body = collectEditor();
+  if(!body.title){ toast("Bitte einen Titel eintragen.", true); return; }
+  if(!body.ingredients.length && !confirm("Das Rezept hat keine Zutaten. Trotzdem speichern?")) return;
+  btn.disabled = true; btn.textContent = "Speichert …";
+  try{
+    const { data } = ed.id
+      ? await api("PUT", "api/recipes/" + encodeURIComponent(ed.id), body)
+      : await api("POST", "api/recipes", body);
+    dlg.close();
+    ed = null;
+    await refresh(true);
+    toast("Gespeichert.");
+    openDetail(data.id);
+  }catch(e){
+    toast(e.message, true);
+    btn.disabled = false; btn.textContent = "Speichern";
+  }
 }
 
 init();

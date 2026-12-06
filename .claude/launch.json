@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "rezeptkasten",
-      "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "8123"],
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": ["PORT=8123", "HOST=127.0.0.1", "/usr/local/bin/node", "server/server.mjs"],
       "port": 8123
     }
   ]

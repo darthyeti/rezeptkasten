@@ -1,2 +1,5 @@
 .studio.json
 .DS_Store
+data/
+*.env
+.env

@@ -1,0 +1,26 @@
+# Rezeptkasten auf der NAS. Ein Dienst, ein Port, ein Volume für die Daten.
+services:
+  rezeptkasten:
+    build: .
+    container_name: rezeptkasten
+    restart: unless-stopped
+    ports:
+      - "8095:8095"
+    environment:
+      - PORT=8095
+      - NODE_ENV=production
+      - DATA_DIR=/app/data
+    # Claude-API-Schlüssel fürs Foto-Auslesen. Liegt bewusst AUSSERHALB des
+    # App-Ordners (Deploy ersetzt den App-Ordner, Backup soll ihn nicht sehen).
+    # Fehlt die Datei, startet der Container trotzdem; nur das Auslesen ist aus.
+    # Keine ANTHROPIC_API_KEY-Zeile unter environment: ergänzen, die hätte
+    # Vorrang und würde den Wert aus der Datei überschreiben.
+    env_file:
+      - path: /volume1/Docker/rezeptkasten-secrets/rezeptkasten.env
+        required: false
+    volumes:
+      # recipes.json, state.json, img/, history/ – die echten Daten.
+      # Liegt unter /volume1/Docker/ und wird vom nächtlichen Restic-Backup erfasst.
+      - ./data:/app/data
+    # UGOS: ./data muss uid 1000 gehören (sudo chown -R 1000:1000 data).
+    user: "1000:1000"

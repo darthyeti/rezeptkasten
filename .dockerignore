@@ -1,0 +1,12 @@
+# Nie ins Image: Laufzeitdaten, Secrets, Git, Doku.
+.git
+.gitignore
+.env
+*.env
+data
+.DS_Store
+.claude
+.dockerignore
+docker-compose.yaml
+Dockerfile
+*.md
