@@ -142,12 +142,17 @@
   /* Wochenplan */
   .day{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
   .day-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .day-name{font-family:'Fraunces',serif;font-weight:700;font-size:17px;min-width:96px}
+  /* Ein <select> ist so breit wie sein längster Rezepttitel und lief deshalb aus dem Bild.
+     Jetzt füllt es den Platz neben dem Tagesnamen, höchstens 420 px (iPad/Mac).
+     Ist neben dem Namen zu wenig Platz (iPhone), rutscht es in eine eigene Zeile. */
+  .day-head select{flex:1 1 200px;min-width:0;max-width:420px;text-overflow:ellipsis}
+  select{max-width:100%}
+  .day-name{font-family:'Fraunces',serif;font-weight:700;font-size:17px;min-width:112px}
   .plan-chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;
-    font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0}
+    font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;margin:4px 6px 0 0;max-width:100%}
   .plan-chip button{background:none;border:none;color:var(--dim);font-size:14px;padding:0 4px}
   .plan-chip .plan-open{color:var(--ink);font-size:13px;font-weight:600;font-family:inherit;
-    padding:0;text-align:left;border-radius:4px}
+    padding:0;text-align:left;border-radius:4px;overflow-wrap:anywhere}
   .plan-chip .plan-open:hover,.plan-chip .plan-open:focus-visible{color:var(--accent);text-decoration:underline;outline:none}
   /* Einkaufsliste */
   .shop-group{margin-bottom:6px}
